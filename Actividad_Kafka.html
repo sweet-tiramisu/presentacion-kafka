@@ -6,7 +6,7 @@
     <title>Crucigrama Apache Kafka</title>
     <style>
         :root {
-            --bg-main: #bae6fd;        /* Azul pastel del fondo general */
+            --bg-main: #bae6fd;
             --panel: #ffffff;
             --text-dark: #0f172a;
             --muted: #0369a1;
@@ -70,7 +70,6 @@
             }
         }
 
-        /* EL TABLERO AHORA ES DEL MISMO COLOR DE FONDO Y SIN BORDES OSCUROS */
         .crossword-board {
             display: grid;
             grid-template-columns: repeat(10, 1fr);
@@ -83,7 +82,6 @@
             aspect-ratio: 1 / 1;
         }
 
-        /* HUECOS VACÍOS COMPLETAMENTE INVISIBLES Y TRANSPARENTES */
         .cell {
             background: transparent;
             position: relative;
@@ -92,7 +90,6 @@
             align-items: center;
         }
 
-        /* SOLO LAS CELDAS DE PALABRAS TIENEN FONDO BLANCO Y SOMBRA */
         .cell.active {
             background: #ffffff;
             border-radius: 8px;
@@ -277,7 +274,6 @@
                 const cellDiv = document.createElement('div');
                 cellDiv.className = 'cell';
 
-                // SOLO SI ES UNA CELDA DE PALABRA SE AÑADE LA CLASE 'ACTIVE' Y EL INPUT
                 if (grid[r][c]) {
                     cellDiv.classList.add('active');
                     if (grid[r][c].num) {
@@ -292,6 +288,7 @@
                     input.dataset.r = r;
                     input.dataset.c = c;
                     
+                    // Selección de dirección al pulsar la casilla
                     input.onclick = () => {
                         if (lastInputFocused === input && grid[r][c].dirs.length > 1) {
                             activeDir = activeDir === 'H' ? 'V' : 'H';
@@ -301,36 +298,38 @@
                         lastInputFocused = input;
                     };
 
-                    input.onkeydown = (e) => handleKey(e, input, r, c);
+                    // Detección universal para teclados móviles (iOS / Android)
+                    input.oninput = (e) => {
+                        if (input.value.length > 0) {
+                            input.value = input.value.slice(-1).toUpperCase();
+                            let nextR = activeDir === 'V' ? r + 1 : r;
+                            let nextC = activeDir === 'H' ? c + 1 : c;
+                            const next = document.querySelector(`input[data-r="${nextR}"][data-c="${nextC}"]`);
+                            if (next) {
+                                next.focus();
+                                lastInputFocused = next;
+                            }
+                        }
+                    };
+
+                    // Retroceso con borrar
+                    input.onkeydown = (e) => {
+                        if (e.key === "Backspace" && input.value === "") {
+                            e.preventDefault();
+                            let prevR = activeDir === 'V' ? r - 1 : r;
+                            let prevC = activeDir === 'H' ? c - 1 : c;
+                            const prev = document.querySelector(`input[data-r="${prevR}"][data-c="${prevC}"]`);
+                            if (prev) {
+                                prev.focus();
+                                prev.value = "";
+                                lastInputFocused = prev;
+                            }
+                        }
+                    };
+
                     cellDiv.appendChild(input);
                 }
                 board.appendChild(cellDiv);
-            }
-        }
-
-        function handleKey(e, input, r, c) {
-            if (e.key === "Backspace") {
-                if (input.value === "") {
-                    e.preventDefault();
-                    let prevR = activeDir === 'V' ? r - 1 : r;
-                    let prevC = activeDir === 'H' ? c - 1 : c;
-                    const prev = document.querySelector(`input[data-r="${prevR}"][data-c="${prevC}"]`);
-                    if (prev) {
-                        prev.focus();
-                        prev.value = "";
-                        lastInputFocused = prev;
-                    }
-                }
-            } else if (e.key.length === 1 && e.key.match(/[a-zA-Z]/)) {
-                input.value = e.key.toUpperCase();
-                e.preventDefault();
-                let nextR = activeDir === 'V' ? r + 1 : r;
-                let nextC = activeDir === 'H' ? c + 1 : c;
-                const next = document.querySelector(`input[data-r="${nextR}"][data-c="${nextC}"]`);
-                if (next) {
-                    next.focus();
-                    lastInputFocused = next;
-                }
             }
         }
 
