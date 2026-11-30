@@ -3,24 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crucigrama Kafka</title>
+    <title>Crucigrama Apache Kafka</title>
     <style>
         :root {
-            --bg: #f7f5ef;
-            --panel: #fffdf8;
-            --line: #d8d3c8;
-            --fg: #292d29;
-            --muted: #62665d;
-            --mint: #246b54;
-            --lav: #a44e35;
+            --bg-main: #f0f4f8;
+            --panel: #ffffff;
+            --line: #cbd5e1;
+            --text: #1e293b;
+            --muted: #64748b;
+            --pastel-blue: #dbeafe;
+            --pastel-blue-dark: #2563eb;
+            --correct-bg: #dcfce7;
+            --correct-border: #16a34a;
+            --incorrect-bg: #fee2e2;
+            --incorrect-border: #dc2626;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: Arial, Helvetica, sans-serif;
-            background: var(--bg);
-            color: var(--fg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-main);
+            color: var(--text);
             padding: 15px;
             display: flex;
             flex-direction: column;
@@ -30,13 +34,13 @@
 
         header {
             text-align: center;
-            margin-bottom: 15px;
+            margin-bottom: 20px;
         }
 
         h1 {
             font-size: 26px;
-            color: var(--mint);
-            letter-spacing: -1px;
+            color: #1e3a8a;
+            letter-spacing: -0.5px;
             margin-bottom: 4px;
         }
 
@@ -50,7 +54,7 @@
             flex-direction: column;
             gap: 20px;
             width: 100%;
-            max-width: 900px;
+            max-width: 920px;
             align-items: center;
         }
 
@@ -61,133 +65,157 @@
             }
         }
 
-        /* GRID DEL CRUCIGRAMA */
         .crossword-board {
             display: grid;
             grid-template-columns: repeat(10, 1fr);
             grid-template-rows: repeat(10, 1fr);
-            gap: 2px;
-            background: #292d29;
-            padding: 4px;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            gap: 4px;
+            background: #cbd5e1;
+            padding: 8px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
             width: 100%;
-            max-width: 360px;
+            max-width: 380px;
             aspect-ratio: 1 / 1;
         }
 
         .cell {
-            background: #292d29;
+            background: transparent;
             position: relative;
             display: flex;
             justify-content: center;
             align-items: center;
-            border-radius: 2px;
+            border-radius: 6px;
         }
 
         .cell.active {
             background: var(--panel);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
 
         .cell-num {
             position: absolute;
             top: 2px;
-            left: 3px;
-            font-size: 9px;
-            font-weight: bold;
-            color: var(--muted);
+            left: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #3b82f6;
             pointer-events: none;
         }
 
         .cell input {
             width: 100%;
             height: 100%;
-            border: none;
+            border: 2px solid transparent;
+            border-radius: 6px;
             background: transparent;
             text-align: center;
-            font-size: 16px;
-            font-weight: bold;
+            font-size: 18px;
+            font-weight: 700;
             font-family: monospace;
             text-transform: uppercase;
-            color: var(--fg);
+            color: var(--text);
             padding: 0;
+            transition: all 0.15s ease;
         }
 
         .cell input:focus {
             outline: none;
-            background: #e5eee4;
+            background: var(--pastel-blue);
+            border-color: var(--pastel-blue-dark);
         }
 
         .cell.correct input {
-            background: #c3e2cb !important;
-            color: var(--mint);
+            background: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: #15803d;
         }
 
         .cell.incorrect input {
-            background: #f3e5da !important;
-            color: var(--lav);
+            background: var(--incorrect-bg) !important;
+            border-color: var(--incorrect-border) !important;
+            color: #b91c1c;
         }
 
-        /* PANEL DE PISTAS */
         .clues-panel {
             flex: 1;
             background: var(--panel);
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            padding: 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
             width: 100%;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
         }
 
         .clue-group {
-            margin-bottom: 14px;
+            margin-bottom: 16px;
         }
 
         .clue-group h3 {
-            font-size: 14px;
-            color: var(--mint);
+            font-size: 13px;
+            color: #1e40af;
             text-transform: uppercase;
             letter-spacing: 1px;
-            border-bottom: 1px solid var(--line);
-            padding-bottom: 4px;
-            margin-bottom: 8px;
+            border-bottom: 2px solid #eff6ff;
+            padding-bottom: 6px;
+            margin-bottom: 10px;
         }
 
         .clue-item {
-            font-size: 13px;
+            font-size: 14px;
             line-height: 1.4;
-            margin-bottom: 6px;
-            color: var(--fg);
+            margin-bottom: 8px;
+            color: var(--text);
+            padding: 6px 8px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .clue-item:hover {
+            background: #f8fafc;
         }
 
         .clue-item b {
-            color: var(--mint);
+            color: #2563eb;
+            display: inline-block;
+            width: 20px;
         }
 
         button.check-btn {
             width: 100%;
-            padding: 12px;
-            background: var(--mint);
+            padding: 14px;
+            background: #2563eb;
             color: white;
             border: none;
-            border-radius: 6px;
-            font-size: 15px;
-            font-weight: bold;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
             cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+            transition: background 0.2s, transform 0.1s;
             margin-top: 10px;
+        }
+
+        button.check-btn:hover {
+            background: #1d4ed8;
+        }
+
+        button.check-btn:active {
+            transform: scale(0.99);
         }
 
         #result-modal {
             display: none;
             text-align: center;
-            padding: 15px;
-            background: #e5eee4;
-            border: 2px solid var(--mint);
+            padding: 16px;
+            background: var(--correct-bg);
+            border: 1px solid var(--correct-border);
             border-radius: 8px;
             margin-top: 15px;
         }
 
         #result-modal h2 {
-            color: var(--mint);
+            color: #166534;
             font-size: 18px;
         }
     </style>
@@ -195,39 +223,35 @@
 <body>
 
     <header>
-        <h1>⚡ Crucigrama Apache Kafka</h1>
-        <p class="sub">Completa las 6 palabras cruzadas en la cuadrícula</p>
+        <h1>🧩 Crucigrama Apache Kafka</h1>
+        <p class="sub">Toca una casilla y completa los 6 conceptos clave</p>
     </header>
 
     <div class="layout">
-        <!-- Tablero de Crucigrama 10x10 -->
         <div class="crossword-board" id="board"></div>
 
-        <!-- Lista de Pistas -->
         <div class="clues-panel">
             <div class="clue-group">
                 <h3>Horizontales</h3>
                 <div class="clue-item"><b>1.</b> Cliente que lee flujos de datos a su propio ritmo.</div>
-                <div class="clue-item"><b>3.</b> Número correlativo que indica la posición exacta dentro de una partición.</div>
+                <div class="clue-item"><b>3.</b> Número correlativo que indica la posición exacta en una partición.</div>
                 <div class="clue-item"><b>5.</b> Servidor que almacena registros y atiende a los clientes.</div>
             </div>
             <div class="clue-group">
                 <h3>Verticales</h3>
                 <div class="clue-item"><b>2.</b> Aplicación cliente que envía y publica datos en los topics.</div>
-                <div class="clue-item"><b>4.</b> División de un topic para procesar y almacenar eventos en paralelo.</div>
+                <div class="clue-item"><b>4.</b> División de un topic para procesar y almacenar en paralelo.</div>
                 <div class="clue-item"><b>6.</b> Mecanismo de quórum que coordina metadatos sin ZooKeeper.</div>
             </div>
-            <button class="check-btn" onclick="checkCrossword()">Comprobar Crucigrama</button>
+            <button class="check-btn" onclick="checkCrossword()">Comprobar Respuestas</button>
             <div id="result-modal">
-                <h2>¡Excelente trabajo! 🎉</h2>
-                <p>Has resuelto el crucigrama de Kafka correctamente.</p>
+                <h2>¡Enhorabuena! 🎉</h2>
+                <p>Has resuelto el crucigrama correctamente.</p>
             </div>
         </div>
     </div>
 
     <script>
-        // Configuración de palabras cruzadas en matriz 10x10
-        // (x, y, dirección, palabra, número de pista)
         const words = [
             { id: 1, dir: 'H', x: 0, y: 1, word: "CONSUMIDOR" },
             { id: 2, dir: 'V', x: 2, y: 0, word: "PRODUCTOR" },
@@ -239,21 +263,21 @@
 
         const board = document.getElementById('board');
         const grid = Array(10).fill(null).map(() => Array(10).fill(null));
+        let activeDir = 'H';
 
-        // Mapear palabras a la matriz
         words.forEach(w => {
             for (let i = 0; i < w.word.length; i++) {
                 const cx = w.dir === 'H' ? w.x + i : w.x;
                 const cy = w.dir === 'V' ? w.y + i : w.y;
                 if (!grid[cy][cx]) {
-                    grid[cy][cx] = { letter: w.word[i], num: (i === 0 ? w.id : null) };
-                } else if (i === 0) {
-                    grid[cy][cx].num = w.id;
+                    grid[cy][cx] = { letter: w.word[i], num: (i === 0 ? w.id : null), dirs: [w.dir] };
+                } else {
+                    if (i === 0) grid[cy][cx].num = w.id;
+                    grid[cy][cx].dirs.push(w.dir);
                 }
             }
         });
 
-        // Construir celdas HTML
         for (let r = 0; r < 10; r++) {
             for (let c = 0; c < 10; c++) {
                 const cellDiv = document.createElement('div');
@@ -272,27 +296,45 @@
                     input.maxLength = 1;
                     input.dataset.r = r;
                     input.dataset.c = c;
-                    input.onkeyup = (e) => handleKey(e, input, r, c);
+                    
+                    input.onfocus = () => {
+                        const cellData = grid[r][c];
+                        if (cellData.dirs.length === 1) {
+                            activeDir = cellData.dirs[0];
+                        }
+                    };
+
+                    input.onkeydown = (e) => handleKey(e, input, r, c);
                     cellDiv.appendChild(input);
                 }
                 board.appendChild(cellDiv);
             }
         }
 
-        // Navegación con teclado/móvil entre casillas
         function handleKey(e, input, r, c) {
-            if (e.key === "Backspace" && input.value === "") {
-                const prev = document.querySelector(`input[data-r="${r}"][data-c="${c-1}"]`) || 
-                             document.querySelector(`input[data-r="${r-1}"][data-c="${c}"]`);
-                if (prev) prev.focus();
-            } else if (input.value.length === 1) {
-                const next = document.querySelector(`input[data-r="${r}"][data-c="${c+1}"]`) || 
-                             document.querySelector(`input[data-r="${r+1}"][data-c="${c}"]`);
-                if (next) next.focus();
+            if (e.key === "Backspace") {
+                if (input.value === "") {
+                    e.preventDefault();
+                    let prevR = activeDir === 'V' ? r - 1 : r;
+                    let prevC = activeDir === 'H' ? c - 1 : c;
+                    const prev = document.querySelector(`input[data-r="${prevR}"][data-c="${prevC}"]`);
+                    if (prev) {
+                        prev.focus();
+                        prev.value = "";
+                    }
+                }
+            } else if (e.key.length === 1 && e.key.match(/[a-zA-Z]/)) {
+                input.value = e.key.toUpperCase();
+                e.preventDefault();
+                let nextR = activeDir === 'V' ? r + 1 : r;
+                let nextC = activeDir === 'H' ? c + 1 : c;
+                const next = document.querySelector(`input[data-r="${nextR}"][data-c="${nextC}"]`);
+                if (next) {
+                    next.focus();
+                }
             }
         }
 
-        // Comprobación de resultados
         function checkCrossword() {
             let win = true;
             for (let r = 0; r < 10; r++) {
