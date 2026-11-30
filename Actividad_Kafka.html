@@ -6,13 +6,11 @@
     <title>Crucigrama Apache Kafka</title>
     <style>
         :root {
-            --bg-main: #e0f2fe;        /* Azul pastel claro de fondo */
+            --bg-main: #bae6fd;        /* Azul pastel del fondo general */
             --panel: #ffffff;
-            --board-bg: #e0f2fe;     /* Mismo color que el fondo para fusionarse */
-            --cell-empty: #e0f2fe;   /* Huecos sin letra invisibles/fusionados */
             --text-dark: #0f172a;
             --muted: #0369a1;
-            --pastel-blue-tag: #dbeafe;
+            --pastel-blue-tag: #e0f2fe;
             --pastel-blue-focus: #93c5fd;
             --pastel-blue-btn: #0284c7;
             --correct-bg: #dcfce7;
@@ -45,7 +43,6 @@
             margin-bottom: 8px;
         }
 
-        /* Estilo de la cajita destacada igual a la antigua de Modo: Horizontal */
         .sub-tag {
             display: inline-block;
             background: var(--pastel-blue-tag);
@@ -73,41 +70,40 @@
             }
         }
 
+        /* EL TABLERO AHORA ES DEL MISMO COLOR DE FONDO Y SIN BORDES OSCUROS */
         .crossword-board {
             display: grid;
             grid-template-columns: repeat(10, 1fr);
             grid-template-rows: repeat(10, 1fr);
             gap: 4px;
-            background: var(--board-bg);
-            padding: 8px;
-            border-radius: 12px;
+            background: transparent;
+            padding: 4px;
             width: 100%;
             max-width: 380px;
             aspect-ratio: 1 / 1;
         }
 
-        /* Celdas inactivas que desaparecen visualmente en el fondo */
+        /* HUECOS VACÍOS COMPLETAMENTE INVISIBLES Y TRANSPARENTES */
         .cell {
-            background: var(--cell-empty);
+            background: transparent;
             position: relative;
             display: flex;
             justify-content: center;
             align-items: center;
-            border-radius: 6px;
         }
 
-        /* Solo las celdas activas destacan en blanco */
+        /* SOLO LAS CELDAS DE PALABRAS TIENEN FONDO BLANCO Y SOMBRA */
         .cell.active {
-            background: var(--panel);
+            background: #ffffff;
+            border-radius: 8px;
             box-shadow: 0 2px 5px rgba(0,0,0,0.08);
-            border: 1px solid #cbd5e1;
         }
 
         .cell-num {
             position: absolute;
             top: 2px;
             left: 4px;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 700;
             color: #0284c7;
             pointer-events: none;
@@ -118,7 +114,7 @@
             width: 100%;
             height: 100%;
             border: 2px solid transparent;
-            border-radius: 6px;
+            border-radius: 8px;
             background: transparent;
             text-align: center;
             font-size: 18px;
@@ -281,6 +277,7 @@
                 const cellDiv = document.createElement('div');
                 cellDiv.className = 'cell';
 
+                // SOLO SI ES UNA CELDA DE PALABRA SE AÑADE LA CLASE 'ACTIVE' Y EL INPUT
                 if (grid[r][c]) {
                     cellDiv.classList.add('active');
                     if (grid[r][c].num) {
