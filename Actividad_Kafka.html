@@ -11,7 +11,6 @@
             --border-color: #cbd5e1;
             --text-dark: #1e293b;
             --muted: #64748b;
-            --pastel-blue-light: #eff6ff;
             --pastel-blue-focus: #bfdbfe;
             --pastel-blue-btn: #3b82f6;
             --correct-bg: #dcfce7;
@@ -47,17 +46,7 @@
         p.sub {
             color: var(--muted);
             font-size: 14px;
-        }
-
-        .dir-indicator {
-            margin-top: 6px;
-            display: inline-block;
-            background: #dbeafe;
-            color: #1e40af;
-            padding: 4px 12px;
-            border-radius: 12px;
-            font-size: 13px;
-            font-weight: bold;
+            font-weight: 500;
         }
 
         .layout {
@@ -76,7 +65,6 @@
             }
         }
 
-        /* FONDO PASTEL EN LUGAR DE NEGRO */
         .crossword-board {
             display: grid;
             grid-template-columns: repeat(10, 1fr);
@@ -223,8 +211,7 @@
 
     <header>
         <h1>🧩 Crucigrama Apache Kafka</h1>
-        <p class="sub">Haz clic/toca en las casillas para escribir</p>
-        <div class="dir-indicator" id="dirLabel">Modo: Horizontal ➔</div>
+        <p class="sub">Crucigrama interactivo: escribe todas las palabras para ganar</p>
     </header>
 
     <div class="layout">
@@ -305,7 +292,6 @@
                             activeDir = grid[r][c].dirs[0];
                         }
                         lastInputFocused = input;
-                        updateDirLabel();
                     };
 
                     input.onkeydown = (e) => handleKey(e, input, r, c);
@@ -313,10 +299,6 @@
                 }
                 board.appendChild(cellDiv);
             }
-        }
-
-        function updateDirLabel() {
-            document.getElementById('dirLabel').textContent = activeDir === 'H' ? 'Modo: Horizontal ➔' : 'Modo: Vertical ⬇';
         }
 
         function handleKey(e, input, r, c) {
