@@ -94,6 +94,12 @@
             background: #ffffff;
             border-radius: 8px;
             box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+            border: 2px solid transparent;
+        }
+
+        .cell.active.focused {
+            background: var(--pastel-blue-focus);
+            border-color: #0284c7;
         }
 
         .cell-num {
@@ -107,38 +113,39 @@
             z-index: 2;
         }
 
-        .cell input {
-            width: 100%;
-            height: 100%;
-            border: 2px solid transparent;
-            border-radius: 8px;
-            background: transparent;
-            text-align: center;
+        .cell-letter {
             font-size: 18px;
             font-weight: 700;
             font-family: monospace;
             text-transform: uppercase;
             color: var(--text-dark);
-            padding: 0;
-            cursor: pointer;
+            user-select: none;
         }
 
-        .cell input:focus {
-            outline: none;
-            background: var(--pastel-blue-focus);
-            border-color: #0284c7;
-        }
-
-        .cell.correct input {
+        .cell.correct {
             background: var(--correct-bg) !important;
             border-color: var(--correct-border) !important;
+        }
+        .cell.correct .cell-letter {
             color: #15803d;
         }
 
-        .cell.incorrect input {
+        .cell.incorrect {
             background: var(--incorrect-bg) !important;
             border-color: var(--incorrect-border) !important;
+        }
+        .cell.incorrect .cell-letter {
             color: #b91c1c;
+        }
+
+        /* CAMPO OCULTO QUE CAPTURA LA ESCRITURA DEL MÓVIL */
+        #mobileInput {
+            position: absolute;
+            opacity: 0;
+            top: -1000px;
+            left: -1000px;
+            width: 1px;
+            height: 1px;
         }
 
         .clues-panel {
@@ -170,8 +177,13 @@
             line-height: 1.4;
             margin-bottom: 8px;
             color: var(--text-dark);
-            padding: 4px 6px;
+            padding: 6px;
             border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .clue-item:hover {
+            background: #f0f9ff;
         }
 
         .clue-item b {
@@ -217,21 +229,24 @@
         <div class="sub-tag">Crucigrama interactivo: escribe todas las palabras para ganar</div>
     </header>
 
+    <!-- Campo único oculto para teclados móviles -->
+    <input type="text" id="mobileInput" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+
     <div class="layout">
         <div class="crossword-board" id="board"></div>
 
         <div class="clues-panel">
             <div class="clue-group">
                 <h3>Horizontales</h3>
-                <div class="clue-item"><b>1.</b> Cliente que lee flujos de datos a su propio ritmo.</div>
-                <div class="clue-item"><b>3.</b> Número correlativo que indica la posición exacta en una partición.</div>
-                <div class="clue-item"><b>5.</b> Servidor que almacena registros y atiende a los clientes.</div>
+                <div class="clue-item" onclick="selectWordById(1)"><b>1.</b> Cliente que lee flujos de datos a su propio ritmo.</div>
+                <div class="clue-item" onclick="selectWordById(3)"><b>3.</b> Número correlativo que indica la posición exacta en una partición.</div>
+                <div class="clue-item" onclick="selectWordById(5)"><b>5.</b> Servidor que almacena registros y atiende a los clientes.</div>
             </div>
             <div class="clue-group">
                 <h3>Verticales</h3>
-                <div class="clue-item"><b>2.</b> Aplicación cliente que envía y publica datos en los topics.</div>
-                <div class="clue-item"><b>4.</b> División de un topic para procesar y almacenar en paralelo.</div>
-                <div class="clue-item"><b>6.</b> Mecanismo de quórum que coordina metadatos sin ZooKeeper.</div>
+                <div class="clue-item" onclick="selectWordById(2)"><b>2.</b> Aplicación cliente que envía y publica datos en los topics.</div>
+                <div class="clue-item" onclick="selectWordById(4)"><b>4.</b> División de un topic para procesar y almacenar en paralelo.</div>
+                <div class="clue-item" onclick="selectWordById(6)"><b>6.</b> Mecanismo de quórum que coordina metadatos sin ZooKeeper.</div>
             </div>
             <button class="check-btn" onclick="checkCrossword()">Comprobar Respuestas</button>
             <div id="result-modal">
@@ -252,9 +267,12 @@
         ];
 
         const board = document.getElementById('board');
+        const mobileInput = document.getElementById('mobileInput');
         const grid = Array(10).fill(null).map(() => Array(10).fill(null));
-        let activeDir = 'H';
-        let lastInputFocused = null;
+        const userLetters = Array(10).fill(null).map(() => Array(10).fill(''));
+
+        let selectedPos = { r: 1, c: 0 };
+        let selectedDir = 'H';
 
         words.forEach(w => {
             for (let i = 0; i < w.word.length; i++) {
@@ -273,6 +291,7 @@
             for (let c = 0; c < 10; c++) {
                 const cellDiv = document.createElement('div');
                 cellDiv.className = 'cell';
+                cellDiv.id = `cell-${r}-${c}`;
 
                 if (grid[r][c]) {
                     cellDiv.classList.add('active');
@@ -282,83 +301,98 @@
                         numSpan.textContent = grid[r][c].num;
                         cellDiv.appendChild(numSpan);
                     }
-                    const input = document.createElement('input');
-                    input.type = 'text';
-                    input.maxLength = 1;
-                    
-                    // ATRIBUTOS CLAVE PARA BLOQUEAR EL AUTOCORRECTOR DEL MÓVIL
-                    input.setAttribute('autocomplete', 'off');
-                    input.setAttribute('autocorrect', 'off');
-                    input.setAttribute('autocapitalize', 'characters');
-                    input.setAttribute('spellcheck', 'false');
-                    
-                    input.dataset.r = r;
-                    input.dataset.c = c;
-                    
-                    input.onclick = () => {
-                        if (lastInputFocused === input && grid[r][c].dirs.length > 1) {
-                            activeDir = activeDir === 'H' ? 'V' : 'H';
-                        } else if (grid[r][c].dirs.length === 1) {
-                            activeDir = grid[r][c].dirs[0];
-                        }
-                        lastInputFocused = input;
-                    };
 
-                    input.oninput = (e) => {
-                        const val = input.value;
-                        if (val.length > 0) {
-                            const lastChar = val.slice(-1).toUpperCase();
-                            input.value = lastChar;
-                            
-                            let nextR = activeDir === 'V' ? r + 1 : r;
-                            let nextC = activeDir === 'H' ? c + 1 : c;
-                            const next = document.querySelector(`input[data-r="${nextR}"][data-c="${nextC}"]`);
-                            
-                            if (next) {
-                                setTimeout(() => {
-                                    next.focus();
-                                    next.select();
-                                    lastInputFocused = next;
-                                }, 10);
-                            }
-                        }
-                    };
+                    const letterSpan = document.createElement('span');
+                    letterSpan.className = 'cell-letter';
+                    letterSpan.id = `letter-${r}-${c}`;
+                    cellDiv.appendChild(letterSpan);
 
-                    input.onkeydown = (e) => {
-                        if (e.key === "Backspace" && input.value === "") {
-                            e.preventDefault();
-                            let prevR = activeDir === 'V' ? r - 1 : r;
-                            let prevC = activeDir === 'H' ? c - 1 : c;
-                            const prev = document.querySelector(`input[data-r="${prevR}"][data-c="${prevC}"]`);
-                            if (prev) {
-                                prev.focus();
-                                prev.value = "";
-                                lastInputFocused = prev;
-                            }
-                        }
-                    };
-
-                    cellDiv.appendChild(input);
+                    cellDiv.onclick = () => onCellClick(r, c);
                 }
                 board.appendChild(cellDiv);
             }
         }
+
+        function selectWordById(id) {
+            const w = words.find(item => item.id === id);
+            if (w) {
+                selectedDir = w.dir;
+                onCellClick(w.y, w.x);
+            }
+        }
+
+        function onCellClick(r, c) {
+            if (selectedPos.r === r && selectedPos.c === c && grid[r][c].dirs.length > 1) {
+                selectedDir = selectedDir === 'H' ? 'V' : 'H';
+            } else if (grid[r][c].dirs.length === 1) {
+                selectedDir = grid[r][c].dirs[0];
+            }
+            selectedPos = { r, c };
+            updateHighlight();
+            mobileInput.value = '';
+            mobileInput.focus();
+        }
+
+        function updateHighlight() {
+            document.querySelectorAll('.cell.active').forEach(el => el.classList.remove('focused'));
+            const currentCell = document.getElementById(`cell-${selectedPos.r}-${selectedPos.c}`);
+            if (currentCell) currentCell.classList.add('focused');
+        }
+
+        mobileInput.oninput = (e) => {
+            const val = mobileInput.value.toUpperCase();
+            if (val.length > 0) {
+                const char = val.slice(-1);
+                if (char.match(/[A-Z]/)) {
+                    const { r, c } = selectedPos;
+                    userLetters[r][c] = char;
+                    document.getElementById(`letter-${r}-${c}`).textContent = char;
+
+                    let nextR = selectedDir === 'V' ? r + 1 : r;
+                    let nextC = selectedDir === 'H' ? c + 1 : c;
+
+                    if (nextR < 10 && nextC < 10 && grid[nextR][nextC]) {
+                        selectedPos = { r: nextR, c: nextC };
+                        updateHighlight();
+                    }
+                }
+                mobileInput.value = '';
+            }
+        };
+
+        window.onkeydown = (e) => {
+            if (e.key === "Backspace") {
+                const { r, c } = selectedPos;
+                if (userLetters[r][c] !== '') {
+                    userLetters[r][c] = '';
+                    document.getElementById(`letter-${r}-${c}`).textContent = '';
+                } else {
+                    let prevR = selectedDir === 'V' ? r - 1 : r;
+                    let prevC = selectedDir === 'H' ? c - 1 : c;
+                    if (prevR >= 0 && prevC >= 0 && grid[prevR][prevC]) {
+                        selectedPos = { r: prevR, c: prevC };
+                        userLetters[prevR][prevC] = '';
+                        document.getElementById(`letter-${prevR}-${prevC}`).textContent = '';
+                        updateHighlight();
+                    }
+                }
+            }
+        };
 
         function checkCrossword() {
             let win = true;
             for (let r = 0; r < 10; r++) {
                 for (let c = 0; c < 10; c++) {
                     if (grid[r][c]) {
-                        const input = document.querySelector(`input[data-r="${r}"][data-c="${c}"]`);
-                        const val = input.value.toUpperCase();
-                        const cellDiv = input.parentElement;
+                        const cellDiv = document.getElementById(`cell-${r}-${c}`);
+                        const userVal = userLetters[r][c];
 
-                        if (val === grid[r][c].letter) {
+                        if (userVal === grid[r][c].letter) {
                             cellDiv.classList.remove('incorrect');
                             cellDiv.classList.add('correct');
                         } else {
                             win = false;
-                            if (val !== "") {
+                            if (userVal !== "") {
                                 cellDiv.classList.remove('correct');
                                 cellDiv.classList.add('incorrect');
                             }
@@ -371,6 +405,9 @@
                 document.getElementById('result-modal').style.display = 'block';
             }
         }
+
+        // Selección inicial
+        onCellClick(1, 0);
     </script>
 </body>
 </html>
