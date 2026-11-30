@@ -8,10 +8,11 @@
         :root {
             --bg-main: #e0f2fe;        /* Azul pastel claro de fondo */
             --panel: #ffffff;
-            --board-bg: #bae6fd;     /* Borde del tablero en azul pastel */
-            --cell-empty: #f1f5f9;   /* Celdas inactivas vacías */
+            --board-bg: #e0f2fe;     /* Mismo color que el fondo para fusionarse */
+            --cell-empty: #e0f2fe;   /* Huecos sin letra invisibles/fusionados */
             --text-dark: #0f172a;
-            --muted: #475569;
+            --muted: #0369a1;
+            --pastel-blue-tag: #dbeafe;
             --pastel-blue-focus: #93c5fd;
             --pastel-blue-btn: #0284c7;
             --correct-bg: #dcfce7;
@@ -41,13 +42,19 @@
         h1 {
             font-size: 28px;
             color: #0369a1;
-            margin-bottom: 4px;
+            margin-bottom: 8px;
         }
 
-        p.sub {
-            color: var(--muted);
-            font-size: 15px;
-            font-weight: 500;
+        /* Estilo de la cajita destacada igual a la antigua de Modo: Horizontal */
+        .sub-tag {
+            display: inline-block;
+            background: var(--pastel-blue-tag);
+            color: #1e40af;
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
         }
 
         .layout {
@@ -74,13 +81,12 @@
             background: var(--board-bg);
             padding: 8px;
             border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
             width: 100%;
             max-width: 380px;
             aspect-ratio: 1 / 1;
         }
 
-        /* Huecos vacíos en color claro */
+        /* Celdas inactivas que desaparecen visualmente en el fondo */
         .cell {
             background: var(--cell-empty);
             position: relative;
@@ -90,10 +96,11 @@
             border-radius: 6px;
         }
 
-        /* Celdas activas para escribir */
+        /* Solo las celdas activas destacan en blanco */
         .cell.active {
             background: var(--panel);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+            border: 1px solid #cbd5e1;
         }
 
         .cell-num {
@@ -214,7 +221,7 @@
 
     <header>
         <h1>🧩 Crucigrama Apache Kafka</h1>
-        <p class="sub">Crucigrama interactivo: escribe todas las palabras para ganar</p>
+        <div class="sub-tag">Crucigrama interactivo: escribe todas las palabras para ganar</div>
     </header>
 
     <div class="layout">
