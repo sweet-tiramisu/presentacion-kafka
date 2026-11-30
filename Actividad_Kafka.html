@@ -1,410 +1,433 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crucigrama Apache Kafka</title>
-    <style>
-        :root {
-            --bg-main: #bae6fd;
-            --panel: #ffffff;
-            --text-dark: #0f172a;
-            --muted: #0369a1;
-            --pastel-blue-tag: #e0f2fe;
-            --pastel-blue-focus: #93c5fd;
-            --pastel-blue-btn: #0284c7;
-            --correct-bg: #dcfce7;
-            --correct-border: #16a34a;
-            --incorrect-bg: #fee2e2;
-            --incorrect-border: #dc2626;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Crucigrama Apache Kafka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Mono:wght@500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#cfe8f8;
+  --bg-2:#e8f4fc;
+  --ink:#0b2a43;
+  --ink-soft:#456579;
+  --accent:#0a6cb0;
+  --accent-dark:#07507f;
+  --tile:#ffffff;
+  --tile-edge:#a9cde6;
+  --word:#cde7fb;
+  --current:#ffd75e;
+  --current-edge:#d9a900;
+  --ok:#dcf5e3;  --ok-edge:#2f9e55;  --ok-ink:#17703a;
+  --bad:#fde2e2; --bad-edge:#d64545; --bad-ink:#a42020;
+  --font-head:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-body:'DM Sans','Segoe UI',system-ui,sans-serif;
+  --font-mono:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{
+  font-family:var(--font-body);
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 500px at 85% -10%, #f4fbff 0%, transparent 60%),
+    linear-gradient(180deg,var(--bg-2) 0,var(--bg) 340px);
+  min-height:100vh;
+  padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));
+}
+.wrap{max-width:980px;margin:0 auto}
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+/* ---------- Cabecera ---------- */
+header{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
+header svg{flex:none;width:52px;height:52px}
+h1{font-family:var(--font-head);font-weight:800;font-size:clamp(24px,5vw,36px);letter-spacing:-.02em;line-height:1.05}
+.lead{color:var(--ink-soft);font-size:14px;margin-top:4px}
 
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: var(--bg-main);
-            color: var(--text-dark);
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-        }
+/* ---------- Estructura ---------- */
+.layout{display:grid;gap:18px;grid-template-columns:1fr}
+@media(min-width:820px){.layout{grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);align-items:start}}
 
-        header {
-            text-align: center;
-            margin-bottom: 20px;
-        }
+.card{background:#fff;border-radius:18px;box-shadow:0 1px 0 #fff inset,0 10px 30px -12px rgba(7,80,127,.28);border:1px solid #d6e8f5}
 
-        h1 {
-            font-size: 28px;
-            color: #0369a1;
-            margin-bottom: 8px;
-        }
+/* ---------- Barra de pista activa ---------- */
+.clue-bar{
+  position:sticky;top:0;z-index:5;
+  display:flex;align-items:center;gap:8px;
+  padding:10px 10px 10px 14px;
+  background:var(--accent);color:#fff;
+  border-radius:18px 18px 0 0;
+}
+.clue-bar .nav{
+  flex:none;width:38px;height:38px;border:0;border-radius:10px;
+  background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer;
+}
+.clue-bar .nav:active{background:rgba(255,255,255,.3)}
+.clue-text{flex:1;min-width:0;font-size:15px;line-height:1.3}
+.clue-text small{display:block;font-family:var(--font-mono);font-size:12px;opacity:.8;margin-bottom:2px}
 
-        .sub-tag {
-            display: inline-block;
-            background: var(--pastel-blue-tag);
-            color: #1e40af;
-            padding: 6px 14px;
-            border-radius: 12px;
-            font-size: 13px;
-            font-weight: 700;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-        }
+/* ---------- Tablero ---------- */
+.board-wrap{padding:16px 14px 18px;display:flex;justify-content:center}
+.board{
+  --cols:11;--rows:9;
+  display:grid;gap:4px;width:100%;max-width:560px;
+  grid-template-columns:repeat(var(--cols),1fr);
+  grid-template-rows:repeat(var(--rows),1fr);
+  aspect-ratio:var(--cols)/var(--rows);
+}
+.cell{position:relative;border-radius:8px;display:flex;align-items:center;justify-content:center;min-width:0}
+.cell.on{
+  background:var(--tile);cursor:pointer;
+  box-shadow:0 0 0 1.5px var(--tile-edge) inset,0 2px 0 var(--tile-edge);
+  transition:background .12s,box-shadow .12s;
+}
+.cell.on.in-word{background:var(--word)}
+.cell.on.current{background:var(--current);box-shadow:0 0 0 2px var(--current-edge) inset,0 2px 0 var(--current-edge)}
+.cell.on.correct{background:var(--ok);box-shadow:0 0 0 2px var(--ok-edge) inset,0 2px 0 var(--ok-edge)}
+.cell.on.incorrect{background:var(--bad);box-shadow:0 0 0 2px var(--bad-edge) inset,0 2px 0 var(--bad-edge)}
+.cell.correct .l{color:var(--ok-ink)}
+.cell.incorrect .l{color:var(--bad-ink)}
+.num{position:absolute;top:2px;left:4px;font-family:var(--font-mono);font-size:clamp(8px,1.9vw,11px);color:var(--accent);pointer-events:none;line-height:1}
+.l{font-family:var(--font-mono);font-weight:500;font-size:clamp(14px,3.8vw,24px);text-transform:uppercase;user-select:none;pointer-events:none;padding-top:.15em}
+.cell.pop .l{animation:pop .16s ease-out}
+@keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
 
-        .layout {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            width: 100%;
-            max-width: 920px;
-            align-items: center;
-        }
+/* ---------- Panel inferior del tablero ---------- */
+.board-foot{padding:0 16px 16px;display:flex;align-items:center;gap:12px}
+.progress{flex:1;height:8px;border-radius:99px;background:#e2eff8;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .25s}
+.count{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);min-width:44px;text-align:right}
 
-        @media (min-width: 768px) {
-            .layout {
-                flex-direction: row;
-                align-items: flex-start;
-            }
-        }
+/* ---------- Panel de pistas ---------- */
+.clues{padding:18px}
+.clue-group + .clue-group{margin-top:18px}
+.clue-group h2{font-family:var(--font-head);font-size:17px;margin-bottom:8px}
+.clue-item{
+  display:flex;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;
+  font-size:14.5px;line-height:1.4;border:1.5px solid transparent;
+}
+.clue-item:hover{background:#f1f8fd}
+.clue-item b{flex:none;width:22px;font-family:var(--font-mono);color:var(--accent);font-weight:500}
+.clue-item em{font-style:normal;font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);white-space:nowrap}
+.clue-item.active{background:var(--word);border-color:#9ccaf0}
+.clue-item.filled b::after{content:"•";margin-left:2px;color:var(--ok-edge)}
+.actions{display:flex;gap:10px;margin-top:20px}
+.btn{
+  flex:1;padding:13px 14px;border-radius:12px;border:0;font:700 15px var(--font-body);cursor:pointer;
+  transition:transform .08s,background .15s;
+}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:0 3px 0 var(--accent-dark)}
+.btn.primary:hover{background:#0c7ac7}
+.btn.ghost{background:#eaf4fb;color:var(--accent-dark);flex:0 0 auto}
+.btn:focus-visible,.nav:focus-visible{outline:3px solid var(--current);outline-offset:2px}
 
-        .crossword-board {
-            display: grid;
-            grid-template-columns: repeat(10, 1fr);
-            grid-template-rows: repeat(10, 1fr);
-            gap: 4px;
-            background: transparent;
-            padding: 4px;
-            width: 100%;
-            max-width: 380px;
-            aspect-ratio: 1 / 1;
-        }
+#msg{display:none;margin-top:14px;padding:14px 16px;border-radius:12px;font-size:14.5px;line-height:1.4}
+#msg.win{display:block;background:var(--ok);border:1.5px solid var(--ok-edge);color:var(--ok-ink)}
+#msg.win strong{display:block;font-family:var(--font-head);font-size:19px;margin-bottom:2px}
+#msg.try{display:block;background:#fff6d6;border:1.5px solid var(--current-edge);color:#6b5200}
 
-        .cell {
-            background: transparent;
-            position: relative;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .cell.active {
-            background: #ffffff;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.08);
-            border: 2px solid transparent;
-        }
-
-        .cell.active.focused {
-            background: var(--pastel-blue-focus);
-            border-color: #0284c7;
-        }
-
-        .cell-num {
-            position: absolute;
-            top: 2px;
-            left: 4px;
-            font-size: 11px;
-            font-weight: 700;
-            color: #0284c7;
-            pointer-events: none;
-            z-index: 2;
-        }
-
-        .cell-letter {
-            font-size: 18px;
-            font-weight: 700;
-            font-family: monospace;
-            text-transform: uppercase;
-            color: var(--text-dark);
-            user-select: none;
-        }
-
-        .cell.correct {
-            background: var(--correct-bg) !important;
-            border-color: var(--correct-border) !important;
-        }
-        .cell.correct .cell-letter {
-            color: #15803d;
-        }
-
-        .cell.incorrect {
-            background: var(--incorrect-bg) !important;
-            border-color: var(--incorrect-border) !important;
-        }
-        .cell.incorrect .cell-letter {
-            color: #b91c1c;
-        }
-
-        #mobileInput {
-            position: absolute;
-            opacity: 0;
-            top: -1000px;
-            left: -1000px;
-            width: 1px;
-            height: 1px;
-        }
-
-        .clues-panel {
-            flex: 1;
-            background: var(--panel);
-            border: 1px solid #cbd5e1;
-            border-radius: 12px;
-            padding: 20px;
-            width: 100%;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
-        }
-
-        .clue-group {
-            margin-bottom: 16px;
-        }
-
-        .clue-group h3 {
-            font-size: 13px;
-            color: #0369a1;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            border-bottom: 2px solid #e0f2fe;
-            padding-bottom: 6px;
-            margin-bottom: 10px;
-        }
-
-        .clue-item {
-            font-size: 14px;
-            line-height: 1.4;
-            margin-bottom: 8px;
-            color: var(--text-dark);
-            padding: 6px;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        .clue-item:hover {
-            background: #f0f9ff;
-        }
-
-        .clue-item b {
-            color: #0284c7;
-            display: inline-block;
-            width: 20px;
-        }
-
-        button.check-btn {
-            width: 100%;
-            padding: 14px;
-            background: var(--pastel-blue-btn);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
-            margin-top: 10px;
-        }
-
-        #result-modal {
-            display: none;
-            text-align: center;
-            padding: 16px;
-            background: var(--correct-bg);
-            border: 1px solid var(--correct-border);
-            border-radius: 8px;
-            margin-top: 15px;
-        }
-
-        #result-modal h2 {
-            color: #166534;
-            font-size: 18px;
-        }
-    </style>
+/* Campo de entrada oculto: queda dentro de la pantalla para que el móvil lo enfoque bien */
+#kb{
+  position:fixed;left:0;bottom:0;width:1px;height:1px;
+  opacity:0;border:0;padding:0;margin:0;
+  font-size:16px;           /* evita el zoom automático en iOS */
+  caret-color:transparent;pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
+<div class="wrap">
 
-    <header>
-        <h1>🧩 Crucigrama Apache Kafka</h1>
-        <div class="sub-tag">Crucigrama interactivo: escribe todas las palabras para ganar</div>
-    </header>
+<header>
+  <svg viewBox="0 0 52 52" aria-hidden="true">
+    <rect width="52" height="52" rx="14" fill="#0a6cb0"/>
+    <path d="M14 14v24M14 26l14-12M14 26l14 12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="14" cy="14" r="4.5" fill="#ffd75e"/><circle cx="14" cy="38" r="4.5" fill="#ffd75e"/>
+    <circle cx="30" cy="12" r="4.5" fill="#fff"/><circle cx="30" cy="40" r="4.5" fill="#fff"/>
+    <circle cx="14" cy="26" r="4.5" fill="#fff"/>
+  </svg>
+  <div>
+    <h1>Crucigrama Apache Kafka</h1>
+    <p class="lead">Toca una casilla y escribe. Completa las seis palabras para ganar.</p>
+  </div>
+</header>
 
-    <input type="text" id="mobileInput" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+<input id="kb" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Escribir letra">
 
-    <div class="layout">
-        <div class="crossword-board" id="board"></div>
-
-        <div class="clues-panel">
-            <div class="clue-group">
-                <h3>Horizontales</h3>
-                <div class="clue-item" onclick="selectWordById(1)"><b>1.</b> Cliente que lee flujos de datos a su propio ritmo.</div>
-                <div class="clue-item" onclick="selectWordById(3)"><b>3.</b> Número correlativo que indica la posición exacta en una partición.</div>
-                <div class="clue-item" onclick="selectWordById(5)"><b>5.</b> Servidor que almacena registros y atiende a los clientes.</div>
-            </div>
-            <div class="clue-group">
-                <h3>Verticales</h3>
-                <div class="clue-item" onclick="selectWordById(2)"><b>2.</b> Aplicación cliente que envía y publica datos en los topics.</div>
-                <div class="clue-item" onclick="selectWordById(4)"><b>4.</b> División de un topic para procesar y almacenar en paralelo.</div>
-                <div class="clue-item" onclick="selectWordById(6)"><b>6.</b> Mecanismo de quórum que coordina metadatos sin ZooKeeper.</div>
-            </div>
-            <button class="check-btn" onclick="checkCrossword()">Comprobar Respuestas</button>
-            <div id="result-modal">
-                <h2>¡Enhorabuena! 🎉</h2>
-                <p>Has resuelto el crucigrama correctamente.</p>
-            </div>
-        </div>
+<div class="layout">
+  <section class="card" aria-label="Tablero">
+    <div class="clue-bar">
+      <button class="nav" id="prev" aria-label="Pista anterior">‹</button>
+      <div class="clue-text" id="curClue" aria-live="polite"></div>
+      <button class="nav" id="next" aria-label="Pista siguiente">›</button>
     </div>
+    <div class="board-wrap"><div class="board" id="board"></div></div>
+    <div class="board-foot">
+      <div class="progress"><i id="bar"></i></div>
+      <div class="count" id="count">0/0</div>
+    </div>
+  </section>
 
-    <script>
-        const words = [
-            { id: 1, dir: 'H', x: 0, y: 1, word: "CONSUMIDOR" },
-            { id: 2, dir: 'V', x: 2, y: 0, word: "PRODUCTOR" },
-            { id: 3, dir: 'H', x: 0, y: 4, word: "OFFSET" },
-            { id: 4, dir: 'V', x: 5, y: 1, word: "PARTICION" },
-            { id: 5, dir: 'H', x: 4, y: 7, word: "BROKER" },
-            { id: 6, dir: 'V', x: 8, y: 5, word: "KRAFT" }
-        ];
+  <aside class="card clues">
+    <div class="clue-group"><h2>Horizontales</h2><div id="listH"></div></div>
+    <div class="clue-group"><h2>Verticales</h2><div id="listV"></div></div>
+    <div class="actions">
+      <button class="btn primary" id="check">Comprobar respuestas</button>
+      <button class="btn ghost" id="reset">Reiniciar</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </aside>
+</div>
+</div>
 
-        const board = document.getElementById('board');
-        const mobileInput = document.getElementById('mobileInput');
-        const grid = Array(10).fill(null).map(() => Array(10).fill(null));
-        const userLetters = Array(10).fill(null).map(() => Array(10).fill(''));
+<script>
+/* ===== Datos: todas las palabras se cruzan en letras que coinciden ===== */
+const WORDS = [
+  { dir:'H', x:2, y:0, word:"PARTICION",  clue:"División de un topic para procesar y almacenar datos en paralelo." },
+  { dir:'V', x:2, y:0, word:"PRODUCTOR",  clue:"Aplicación cliente que envía y publica datos en los topics." },
+  { dir:'H', x:1, y:2, word:"CONSUMIDOR", clue:"Cliente que lee flujos de datos a su propio ritmo." },
+  { dir:'V', x:9, y:2, word:"OFFSET",     clue:"Número correlativo que indica la posición exacta de un registro en una partición." },
+  { dir:'H', x:6, y:4, word:"KRAFT",      clue:"Mecanismo de quórum que coordina los metadatos sin ZooKeeper." },
+  { dir:'H', x:1, y:8, word:"BROKER",     clue:"Servidor que almacena registros y atiende a los clientes." }
+];
+const COLS = 11, ROWS = 9;
 
-        let selectedPos = { r: 1, c: 0 };
-        let selectedDir = 'H';
+/* ===== Construcción de la cuadrícula ===== */
+const grid = Array.from({length:ROWS}, () => Array(COLS).fill(null));
+const user = Array.from({length:ROWS}, () => Array(COLS).fill(''));
+const el   = Array.from({length:ROWS}, () => Array(COLS).fill(null));
 
-        words.forEach(w => {
-            for (let i = 0; i < w.word.length; i++) {
-                const cx = w.dir === 'H' ? w.x + i : w.x;
-                const cy = w.dir === 'V' ? w.y + i : w.y;
-                if (!grid[cy][cx]) {
-                    grid[cy][cx] = { letter: w.word[i], num: (i === 0 ? w.id : null), dirs: [w.dir] };
-                } else {
-                    if (i === 0) grid[cy][cx].num = w.id;
-                    grid[cy][cx].dirs.push(w.dir);
-                }
-            }
-        });
+// Numeración clásica: por orden de lectura (fila, luego columna); comparten número las palabras que empiezan en la misma casilla
+const starts = [...new Set(WORDS.map(w => w.y*100 + w.x))].sort((a,b)=>a-b);
+WORDS.forEach(w => { w.id = starts.indexOf(w.y*100 + w.x) + 1; w.cells = []; });
 
-        for (let r = 0; r < 10; r++) {
-            for (let c = 0; c < 10; c++) {
-                const cellDiv = document.createElement('div');
-                cellDiv.className = 'cell';
-                cellDiv.id = `cell-${r}-${c}`;
+WORDS.forEach(w => {
+  for (let i=0;i<w.word.length;i++){
+    const x = w.dir==='H' ? w.x+i : w.x;
+    const y = w.dir==='V' ? w.y+i : w.y;
+    if (!grid[y][x]) grid[y][x] = { letter:w.word[i], num:null, words:{} };
+    grid[y][x].words[w.dir] = w;
+    if (i===0) grid[y][x].num = w.id;
+    w.cells.push({x,y});
+  }
+});
 
-                if (grid[r][c]) {
-                    cellDiv.classList.add('active');
-                    if (grid[r][c].num) {
-                        const numSpan = document.createElement('span');
-                        numSpan.className = 'cell-num';
-                        numSpan.textContent = grid[r][c].num;
-                        cellDiv.appendChild(numSpan);
-                    }
+const boardEl = document.getElementById('board');
+boardEl.style.setProperty('--cols', COLS);
+boardEl.style.setProperty('--rows', ROWS);
 
-                    const letterSpan = document.createElement('span');
-                    letterSpan.className = 'cell-letter';
-                    letterSpan.id = `letter-${r}-${c}`;
-                    cellDiv.appendChild(letterSpan);
+for (let y=0;y<ROWS;y++){
+  for (let x=0;x<COLS;x++){
+    const d = document.createElement('div');
+    d.className = 'cell';
+    if (grid[y][x]){
+      d.classList.add('on');
+      if (grid[y][x].num){
+        const n = document.createElement('span'); n.className='num'; n.textContent = grid[y][x].num; d.appendChild(n);
+      }
+      const l = document.createElement('span'); l.className='l'; d.appendChild(l);
+      d.addEventListener('click', ev => { ev.preventDefault(); onCell(x,y); });
+    }
+    el[y][x] = d;
+    boardEl.appendChild(d);
+  }
+}
 
-                    cellDiv.onclick = () => onCellClick(r, c);
-                }
-                board.appendChild(cellDiv);
-            }
-        }
+/* ===== Lista de pistas ===== */
+const clueEls = new Map();
+['H','V'].forEach(dir => {
+  const box = document.getElementById(dir==='H' ? 'listH' : 'listV');
+  WORDS.filter(w => w.dir===dir).sort((a,b)=>a.id-b.id).forEach(w => {
+    const it = document.createElement('div');
+    it.className = 'clue-item';
+    it.innerHTML = `<b>${w.id}</b><span>${w.clue} <em>(${w.word.length})</em></span>`;
+    it.addEventListener('click', () => selectWord(w));
+    box.appendChild(it);
+    clueEls.set(w, it);
+  });
+});
+const ORDER = [...WORDS].sort((a,b)=> (a.dir===b.dir ? a.id-b.id : (a.dir==='H' ? -1 : 1)));
 
-        function selectWordById(id) {
-            const w = words.find(item => item.id === id);
-            if (w) {
-                selectedDir = w.dir;
-                onCellClick(w.y, w.x);
-            }
-        }
+/* ===== Selección ===== */
+const kb = document.getElementById('kb');
+let sel = { x:WORDS[0].x, y:WORDS[0].y }, dir = WORDS[0].dir;
 
-        function onCellClick(r, c) {
-            if (selectedPos.r === r && selectedPos.c === c && grid[r][c].dirs.length > 1) {
-                selectedDir = selectedDir === 'H' ? 'V' : 'H';
-            } else if (grid[r][c].dirs.length === 1) {
-                selectedDir = grid[r][c].dirs[0];
-            }
-            selectedPos = { r, c };
-            updateHighlight();
-            mobileInput.value = '';
-            mobileInput.focus();
-        }
+function activeWord(){ return grid[sel.y][sel.x].words[dir]; }
 
-        function updateHighlight() {
-            document.querySelectorAll('.cell.active').forEach(el => el.classList.remove('focused'));
-            const currentCell = document.getElementById(`cell-${selectedPos.r}-${selectedPos.c}`);
-            if (currentCell) currentCell.classList.add('focused');
-        }
+function focusKb(){
+  kb.value = SENT;
+  try { kb.focus({preventScroll:true}); kb.setSelectionRange(1,1); } catch(e){ kb.focus(); }
+}
 
-        mobileInput.oninput = (e) => {
-            const val = mobileInput.value.toUpperCase();
-            if (val.length > 0) {
-                const char = val.slice(-1);
-                if (char.match(/[A-Z]/)) {
-                    const { r, c } = selectedPos;
-                    userLetters[r][c] = char;
-                    document.getElementById(`letter-${r}-${c}`).textContent = char;
+function onCell(x,y){
+  const cell = grid[y][x];
+  const both = cell.words.H && cell.words.V;
+  if (sel.x===x && sel.y===y && both) dir = dir==='H' ? 'V' : 'H';
+  else if (!cell.words[dir]) dir = cell.words.H ? 'H' : 'V';
+  sel = {x,y};
+  render();
+  focusKb();
+}
 
-                    let nextR = selectedDir === 'V' ? r + 1 : r;
-                    let nextC = selectedDir === 'H' ? c + 1 : c;
+function selectWord(w){
+  dir = w.dir;
+  const firstEmpty = w.cells.find(c => !user[c.y][c.x]) || w.cells[0];
+  sel = { x:firstEmpty.x, y:firstEmpty.y };
+  render();
+  focusKb();
+  el[sel.y][sel.x].scrollIntoView({block:'nearest',behavior:'smooth'});
+}
 
-                    if (nextR < 10 && nextC < 10 && grid[nextR][nextC]) {
-                        selectedPos = { r: nextR, c: nextC };
-                        updateHighlight();
-                    }
-                }
-                mobileInput.value = '';
-            }
-        };
+function stepWord(delta){
+  const i = ORDER.indexOf(activeWord());
+  selectWord(ORDER[(i + delta + ORDER.length) % ORDER.length]);
+}
+document.getElementById('prev').addEventListener('click', e => { e.preventDefault(); stepWord(-1); });
+document.getElementById('next').addEventListener('click', e => { e.preventDefault(); stepWord(1); });
 
-        window.onkeydown = (e) => {
-            if (e.key === "Backspace") {
-                const { r, c } = selectedPos;
-                if (userLetters[r][c] !== '') {
-                    userLetters[r][c] = '';
-                    document.getElementById(`letter-${r}-${c}`).textContent = '';
-                } else {
-                    let prevR = selectedDir === 'V' ? r - 1 : r;
-                    let prevC = selectedDir === 'H' ? c - 1 : c;
-                    if (prevR >= 0 && prevC >= 0 && grid[prevR][prevC]) {
-                        selectedPos = { r: prevR, c: prevC };
-                        userLetters[prevR][prevC] = '';
-                        document.getElementById(`letter-${prevR}-${prevC}`).textContent = '';
-                        updateHighlight();
-                    }
-                }
-            }
-        };
+/* ===== Pintado ===== */
+function render(){
+  const w = activeWord();
+  for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++){
+    if (!grid[y][x]) continue;
+    el[y][x].classList.remove('in-word','current');
+    el[y][x].querySelector('.l').textContent = user[y][x];
+  }
+  w.cells.forEach(c => el[c.y][c.x].classList.add('in-word'));
+  el[sel.y][sel.x].classList.add('current');
 
-        function checkCrossword() {
-            let win = true;
-            for (let r = 0; r < 10; r++) {
-                for (let c = 0; c < 10; c++) {
-                    if (grid[r][c]) {
-                        const cellDiv = document.getElementById(`cell-${r}-${c}`);
-                        const userVal = userLetters[r][c];
+  document.getElementById('curClue').innerHTML =
+    `<small>${w.id} ${w.dir==='H' ? 'Horizontal' : 'Vertical'} · ${w.word.length} letras</small>${w.clue}`;
 
-                        if (userVal === grid[r][c].letter) {
-                            cellDiv.classList.remove('incorrect');
-                            cellDiv.classList.add('correct');
-                        } else {
-                            win = false;
-                            if (userVal !== "") {
-                                cellDiv.classList.remove('correct');
-                                cellDiv.classList.add('incorrect');
-                            }
-                        }
-                    }
-                }
-            }
+  clueEls.forEach((it, cw) => {
+    it.classList.toggle('active', cw===w);
+    it.classList.toggle('filled', cw.cells.every(c => user[c.y][c.x]));
+  });
 
-            if (win) {
-                document.getElementById('result-modal').style.display = 'block';
-            }
-        }
+  let filled = 0, total = 0;
+  for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) if (grid[y][x]){ total++; if (user[y][x]) filled++; }
+  document.getElementById('bar').style.width = (filled/total*100) + '%';
+  document.getElementById('count').textContent = filled + '/' + total;
+}
 
-        onCellClick(1, 0);
-    </script>
+/* ===== Escritura ===== */
+function clearMarks(x,y){ el[y][x].classList.remove('correct','incorrect'); }
+function hideMsg(){ const m=document.getElementById('msg'); m.className=''; m.innerHTML=''; }
+
+function typeLetter(ch){
+  const {x,y} = sel;
+  user[y][x] = ch;
+  clearMarks(x,y); hideMsg();
+  el[y][x].classList.remove('pop'); void el[y][x].offsetWidth; el[y][x].classList.add('pop');
+
+  // Avance automático a la siguiente casilla de la palabra activa
+  const w = activeWord();
+  const i = w.cells.findIndex(c => c.x===x && c.y===y);
+  if (i < w.cells.length-1) sel = { x:w.cells[i+1].x, y:w.cells[i+1].y };
+  render();
+}
+
+function backspace(){
+  const {x,y} = sel;
+  const w = activeWord();
+  const i = w.cells.findIndex(c => c.x===x && c.y===y);
+  if (user[y][x]){
+    user[y][x] = ''; clearMarks(x,y);
+  } else if (i > 0){
+    sel = { x:w.cells[i-1].x, y:w.cells[i-1].y };
+    user[sel.y][sel.x] = ''; clearMarks(sel.x,sel.y);
+  }
+  hideMsg(); render();
+}
+
+function normalizeChars(s){
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
+}
+
+/* --- Teclado del móvil ---
+   El campo oculto siempre contiene un carácter "centinela". Así:
+   - si el usuario escribe, el valor pasa a tener letras extra → las leemos y volvemos a dejar solo el centinela;
+   - si pulsa borrar, el valor queda vacío → lo detectamos aunque no llegue una tecla "Backspace". */
+const SENT = '\u200b';
+let handledByKeydown = false;
+
+kb.addEventListener('input', () => {
+  if (handledByKeydown){ handledByKeydown = false; kb.value = SENT; return; }
+  const raw = kb.value;
+  if (raw === ''){ backspace(); }
+  else {
+    const letters = normalizeChars(raw.replace(SENT,''));
+    for (const ch of letters) typeLetter(ch);
+  }
+  kb.value = SENT;
+  try { kb.setSelectionRange(1,1); } catch(e){}
+});
+
+/* --- Teclado físico (ordenador) --- */
+kb.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  const move = (dx,dy) => {
+    const nx = sel.x+dx, ny = sel.y+dy;
+    if (nx>=0 && ny>=0 && nx<COLS && ny<ROWS && grid[ny][nx]){
+      sel = {x:nx,y:ny};
+      if (!grid[ny][nx].words[dir]) dir = dir==='H' ? 'V' : 'H';
+      render();
+    }
+  };
+  if (k === 'Backspace'){ e.preventDefault(); backspace(); }
+  else if (k === 'ArrowRight'){ e.preventDefault(); if (dir!=='H'&&grid[sel.y][sel.x].words.H) {dir='H';render();} else move(1,0); }
+  else if (k === 'ArrowLeft'){  e.preventDefault(); if (dir!=='H'&&grid[sel.y][sel.x].words.H) {dir='H';render();} else move(-1,0); }
+  else if (k === 'ArrowDown'){  e.preventDefault(); if (dir!=='V'&&grid[sel.y][sel.x].words.V) {dir='V';render();} else move(0,1); }
+  else if (k === 'ArrowUp'){    e.preventDefault(); if (dir!=='V'&&grid[sel.y][sel.x].words.V) {dir='V';render();} else move(0,-1); }
+  else if (k === 'Enter' || k === 'Tab'){ e.preventDefault(); stepWord(e.shiftKey ? -1 : 1); }
+  else if (k === ' '){ e.preventDefault(); const c = grid[sel.y][sel.x]; if (c.words.H && c.words.V){ dir = dir==='H'?'V':'H'; render(); } }
+  else if (k.length === 1){
+    e.preventDefault();
+    const l = normalizeChars(k);
+    if (l) typeLetter(l);
+  }
+  // En móviles la tecla llega como "Unidentified"/"Process": la gestiona el evento input.
+});
+
+// Si se pierde el foco al tocar fuera, el siguiente toque en una casilla lo recupera.
+document.addEventListener('keydown', e => {
+  if (document.activeElement !== kb && e.key.length===1 && !e.ctrlKey && !e.metaKey){ focusKb(); }
+});
+
+/* ===== Comprobar / Reiniciar ===== */
+document.getElementById('check').addEventListener('click', () => {
+  let ok = true, empty = 0, wrong = 0;
+  for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++){
+    if (!grid[y][x]) continue;
+    const c = el[y][x], v = user[y][x];
+    c.classList.remove('correct','incorrect');
+    if (v === grid[y][x].letter) c.classList.add('correct');
+    else { ok = false; if (v){ c.classList.add('incorrect'); wrong++; } else empty++; }
+  }
+  const m = document.getElementById('msg');
+  if (ok){
+    m.className = 'win';
+    m.innerHTML = '<strong>¡Enhorabuena! 🎉</strong>Has resuelto el crucigrama correctamente.';
+  } else {
+    m.className = 'try';
+    const parts = [];
+    if (wrong) parts.push(wrong + (wrong===1 ? ' letra incorrecta' : ' letras incorrectas'));
+    if (empty) parts.push(empty + (empty===1 ? ' casilla vacía' : ' casillas vacías'));
+    m.textContent = 'Todavía no: ' + parts.join(' y ') + '.';
+  }
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++){ user[y][x]=''; if (grid[y][x]) clearMarks(x,y); }
+  hideMsg();
+  selectWord(WORDS[0]);
+});
+
+render();
+</script>
 </body>
 </html>
