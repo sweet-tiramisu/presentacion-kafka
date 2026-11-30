@@ -285,10 +285,16 @@
                     const input = document.createElement('input');
                     input.type = 'text';
                     input.maxLength = 1;
+                    
+                    // ATRIBUTOS CLAVE PARA BLOQUEAR EL AUTOCORRECTOR DEL MÓVIL
+                    input.setAttribute('autocomplete', 'off');
+                    input.setAttribute('autocorrect', 'off');
+                    input.setAttribute('autocapitalize', 'characters');
+                    input.setAttribute('spellcheck', 'false');
+                    
                     input.dataset.r = r;
                     input.dataset.c = c;
                     
-                    // Selección de dirección al pulsar la casilla
                     input.onclick = () => {
                         if (lastInputFocused === input && grid[r][c].dirs.length > 1) {
                             activeDir = activeDir === 'H' ? 'V' : 'H';
@@ -298,21 +304,26 @@
                         lastInputFocused = input;
                     };
 
-                    // Detección universal para teclados móviles (iOS / Android)
                     input.oninput = (e) => {
-                        if (input.value.length > 0) {
-                            input.value = input.value.slice(-1).toUpperCase();
+                        const val = input.value;
+                        if (val.length > 0) {
+                            const lastChar = val.slice(-1).toUpperCase();
+                            input.value = lastChar;
+                            
                             let nextR = activeDir === 'V' ? r + 1 : r;
                             let nextC = activeDir === 'H' ? c + 1 : c;
                             const next = document.querySelector(`input[data-r="${nextR}"][data-c="${nextC}"]`);
+                            
                             if (next) {
-                                next.focus();
-                                lastInputFocused = next;
+                                setTimeout(() => {
+                                    next.focus();
+                                    next.select();
+                                    lastInputFocused = next;
+                                }, 10);
                             }
                         }
                     };
 
-                    // Retroceso con borrar
                     input.onkeydown = (e) => {
                         if (e.key === "Backspace" && input.value === "") {
                             e.preventDefault();
